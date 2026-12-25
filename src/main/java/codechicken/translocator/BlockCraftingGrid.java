@@ -24,7 +24,9 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.raytracer.RayTracer;
@@ -159,7 +161,14 @@ public class BlockCraftingGrid extends Block {
         if (!world.canPlaceEntityOnSide(this, x, y, z, false, 1, null, null)) return false;
 
         player.swingItem();
+        BlockSnapshot replaced = BlockSnapshot.getBlockSnapshot(world, x, y, z);
         if (!world.setBlock(x, y, z, this)) return false;
+
+        if (!world.isRemote && (!world.canMineBlock(player, x, y, z)
+                || ForgeEventFactory.onPlayerBlockPlace(player, replaced, ForgeDirection.UP).isCanceled())) {
+            replaced.restore(true, false);
+            return false;
+        }
 
         onBlockPlacedBy(world, x, y, z, player, null);
         return true;
