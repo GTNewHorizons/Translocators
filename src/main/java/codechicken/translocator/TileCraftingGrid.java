@@ -51,7 +51,12 @@ public class TileCraftingGrid extends TileEntity implements ICustomPacketTile {
 
     public void dropItems() {
         Vector3 drop = Vector3.fromTileEntityCenter(this);
-        for (ItemStack item : items) if (item != null) InventoryUtils.dropItem(item, worldObj, drop);
+        for (int i = 0; i < items.length; i++) {
+            if (items[i] != null) {
+                InventoryUtils.dropItem(items[i], worldObj, drop);
+            }
+            items[i] = null;
+        }
     }
 
     @Override
