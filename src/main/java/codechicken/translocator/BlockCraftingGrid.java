@@ -24,7 +24,9 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import codechicken.lib.raytracer.IndexedCuboid6;
 import codechicken.lib.raytracer.RayTracer;
@@ -87,6 +89,7 @@ public class BlockCraftingGrid extends Block {
     @Override
     public void harvestBlock(World world, EntityPlayer player, int x, int y, int z, int meta) {
         super.harvestBlock(world, player, x, y, z, meta);
+        replaceCheck.set(null);
         world.setBlockToAir(x, y, z);
     }
 
@@ -159,7 +162,18 @@ public class BlockCraftingGrid extends Block {
         if (!world.canPlaceEntityOnSide(this, x, y, z, false, 1, null, null)) return false;
 
         player.swingItem();
-        if (!world.setBlock(x, y, z, this)) return false;
+        BlockSnapshot replaced = BlockSnapshot.getBlockSnapshot(world, x, y, z);
+        if (!world.setBlock(x, y, z, this, 0, 2)) return false;
+
+        if (!world.isRemote) {
+            if (!world.canMineBlock(player, x, y, z)
+                    || ForgeEventFactory.onPlayerBlockPlace(player, replaced, ForgeDirection.UP).isCanceled()) {
+                replaced.restore(true, false);
+                return false;
+            }
+            // Only update the neighbours once it's allowed
+            world.notifyBlockChange(x, y, z, replaced.getReplacedBlock());
+        }
 
         onBlockPlacedBy(world, x, y, z, player, null);
         return true;
@@ -178,6 +192,7 @@ public class BlockCraftingGrid extends Block {
         BlockCoord beneath = new BlockCoord(x, y, z).offset(0);
         if (!world.isSideSolid(beneath.x, beneath.y, beneath.z, ForgeDirection.UP)) {
             dropBlockAsItem(world, x, y, z, 0, 0);
+            replaceCheck.set(null);
             world.setBlockToAir(x, y, z);
         }
     }
