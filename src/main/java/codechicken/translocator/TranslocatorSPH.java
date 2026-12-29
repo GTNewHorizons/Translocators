@@ -4,13 +4,11 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.play.INetHandlerPlayServer;
 import net.minecraft.network.play.server.S23PacketBlockChange;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraftforge.event.ForgeEventFactory;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent.Action;
 
 import codechicken.lib.packet.PacketCustom;
 import codechicken.lib.packet.PacketCustom.IServerPacketHandler;
-import cpw.mods.fml.common.eventhandler.Event;
+import cpw.mods.fml.common.Loader;
+import serverutils.data.ClaimedChunks;
 
 public class TranslocatorSPH implements IServerPacketHandler {
 
@@ -55,11 +53,12 @@ public class TranslocatorSPH implements IServerPacketHandler {
             return;
         }
 
-        PlayerInteractEvent event = ForgeEventFactory
-                .onPlayerInteract(player, Action.RIGHT_CLICK_BLOCK, x, y, z, 1, player.worldObj);
-        if (!event.isCanceled() && event.useBlock != Event.Result.DENY) {
-            ((TileCraftingGrid) tile).craft(player);
+        // A synthetic right click also activates items such as the Ring of Loki
+        if (Loader.isModLoaded("serverutilities") && ClaimedChunks.blockBlockInteractions(player, x, y, z, 0)) {
+            return;
         }
+
+        ((TileCraftingGrid) tile).craft(player);
     }
 
     private boolean canReach(EntityPlayerMP player, int x, int y, int z) {
